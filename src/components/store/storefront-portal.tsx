@@ -25,6 +25,7 @@ import {
 import { fromPesewas } from "@/lib/storefront";
 import { buildWhatsAppLink } from "@/lib/storefront-utils";
 import type { NetworkProvider } from "@/lib/types";
+import { NetworkLogo } from "./network-logo";
 
 export interface StorefrontProductItem {
   packageId: string;
@@ -546,26 +547,10 @@ export function StorefrontPortal({
                           : "bg-[#005fb8]"
                       }`}
                     >
-                      {/* Carrier Oval matching exact screenshot style */}
-                      {isMtn ? (
-                        <div className="w-[66px] sm:w-[72px] h-[30px] sm:h-[32px] rounded-full border-[2.5px] border-black flex items-center justify-center bg-transparent shadow-xs">
-                          <span className="text-black font-black text-xs sm:text-sm tracking-tight font-sans">
-                            MTN
-                          </span>
-                        </div>
-                      ) : isTelecel ? (
-                        <div className="w-[66px] sm:w-[72px] h-[30px] sm:h-[32px] rounded-full border-2 border-white flex items-center justify-center bg-white shadow-xs">
-                          <span className="text-[#e60000] font-black text-[11px] sm:text-xs tracking-tight font-sans">
-                            telecel
-                          </span>
-                        </div>
-                      ) : (
-                        <div className="w-[66px] sm:w-[72px] h-[30px] sm:h-[32px] rounded-full border-2 border-white flex items-center justify-center bg-white shadow-xs">
-                          <span className="text-[#005fb8] font-black text-[10px] sm:text-[11px] tracking-tight font-sans">
-                            AirtelTigo
-                          </span>
-                        </div>
-                      )}
+                      {/* Carrier Logo */}
+                      <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white p-0.5 shadow-sm ring-2 ring-white/80 flex items-center justify-center overflow-hidden">
+                        <NetworkLogo network={pkg.network} className="h-full w-full object-contain" />
+                      </div>
                     </div>
 
                     {/* Middle: Capacity, Validity, Price */}
