@@ -101,17 +101,58 @@ export async function initializeTransaction(input: {
 export interface PaystackVerification {
   status: string; // success | failed | abandoned | ongoing ...
   reference: string;
-  amount: number; // pesewas
+  amount: number; // pesewas (total charged, may include Paystack gateway fees if passed to customer)
+  requested_amount?: number; // pesewas initially requested by initializeTransaction
+  fees?: number; // pesewas
   currency: string;
   channel?: string;
   paidAt?: string;
   gateway_response?: string;
 }
 
+/**
+ * Validates that a Paystack transaction amount covers the expected amount.
+ * Handles both exact matches and transactions where Paystack added customer-borne
+ * gateway fees on top of `requested_amount`.
+ */
+export function isPaystackAmountMatch(
+  verification: Pick<PaystackVerification, "amount" | "requested_amount">,
+  expectedBasePesewas: number,
+  expectedWithFeePesewas: number
+): boolean {
+  if (typeof verification.amount !== "number" || verification.amount <= 0) {
+    return false;
+  }
+
+  const matchesExpected = (val: number) =>
+    Math.abs(val - expectedWithFeePesewas) <= 2 ||
+    Math.abs(val - expectedBasePesewas) <= 2;
+
+  if (typeof verification.requested_amount === "number" && verification.requested_amount > 0) {
+    return (
+      matchesExpected(verification.requested_amount) &&
+      verification.amount >= verification.requested_amount
+    );
+  }
+
+  return (
+    matchesExpected(verification.amount) ||
+    verification.amount >= expectedWithFeePesewas - 2
+  );
+}
+
 export async function verifyTransaction(reference: string): Promise<PaystackVerification> {
   return paystackRequest<PaystackVerification>(
     "GET",
     `/transaction/verify/${encodeURIComponent(reference)}`
+  );
+}
+
+export async function listSuccessfulTransactions(perPage = 100): Promise<PaystackVerification[]> {
+  const safePerPage = Math.max(1, Math.min(100, Math.floor(perPage)));
+  return paystackRequest<PaystackVerification[]>(
+    "GET",
+    `/transaction?status=success&perPage=${safePerPage}`
   );
 }
 
@@ -241,9 +282,11 @@ export async function verifyAndSettlePaystackTopup(
   const feePesewas = Math.round(depositPesewas * PAYSTACK_FEE_PERCENT);
   const chargedWithFeePesewas = depositPesewas + feePesewas;
 
-  const isAmountValid =
-    verification.amount === chargedWithFeePesewas ||
-    verification.amount === depositPesewas;
+  const isAmountValid = isPaystackAmountMatch(
+    verification,
+    depositPesewas,
+    chargedWithFeePesewas
+  );
 
   if (
     verification.status === "success" &&

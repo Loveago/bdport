@@ -3,7 +3,12 @@ import { AuthError } from "./auth";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { validateMtnOrderRecipient } from "./mtn-verification";
-import { verifyTransaction, PAYSTACK_CURRENCY } from "./paystack";
+import {
+  verifyTransaction,
+  listSuccessfulTransactions,
+  isPaystackAmountMatch,
+  PAYSTACK_CURRENCY,
+} from "./paystack";
 import { cleanDomain } from "./storefront-utils";
 import { distributeAffiliateCommissions } from "./affiliate";
 
@@ -403,6 +408,7 @@ export function isValidBeneficiaryPhone(phone: string): boolean {
 export interface SettleStorefrontPaymentInput {
   reference: string; // STF-<storefrontOrderRowId>
   paystackAmount: number; // pesewas as reported by Paystack
+  requestedAmount?: number; // pesewas initially requested by initializeTransaction
   paidAt?: Date;
 }
 
@@ -421,10 +427,11 @@ export async function settleStorefrontPayment(
   }
 
   const expectedWithFee = row.sellingPrice + Math.round(row.sellingPrice * 0.02);
-  const isAmountValid =
-    Boolean(input.paystackAmount) &&
-    input.paystackAmount > 0 &&
-    (input.paystackAmount === expectedWithFee || input.paystackAmount === row.sellingPrice);
+  const isAmountValid = isPaystackAmountMatch(
+    { amount: input.paystackAmount, requested_amount: input.requestedAmount },
+    row.sellingPrice,
+    expectedWithFee
+  );
 
   if (!isAmountValid) {
     return { settled: false, reason: "Invalid payment amount or amount mismatch" };
@@ -544,14 +551,14 @@ export async function verifyAndSettleStorefrontOrder(reference: string): Promise
       return { settled: true, alreadySettled: true, orderId: row.underlyingOrderId };
     }
 
-    // Strict Paystack verification: status must be success, currency GHS, amount match (tolerance of 2 pesewas for fee rounding)
+    // Strict Paystack verification: status must be success, currency GHS, amount match (handles Paystack customer-borne fees via requested_amount)
     const verification = await verifyTransaction(reference);
     const expectedWithFee = row.sellingPrice + Math.round(row.sellingPrice * 0.02);
-    const isAmountMatch =
-      typeof verification.amount === "number" &&
-      verification.amount > 0 &&
-      (Math.abs(verification.amount - expectedWithFee) <= 2 ||
-       Math.abs(verification.amount - row.sellingPrice) <= 2);
+    const isAmountMatch = isPaystackAmountMatch(
+      verification,
+      row.sellingPrice,
+      expectedWithFee
+    );
 
     if (
       verification.status !== "success" ||
@@ -561,13 +568,14 @@ export async function verifyAndSettleStorefrontOrder(reference: string): Promise
       return {
         settled: false,
         alreadySettled: false,
-        reason: `Payment unverified or invalid amount (status: ${verification.status}, amount: ${verification.amount ?? 0}, expected: ${expectedWithFee} or ${row.sellingPrice})`,
+        reason: `Payment unverified or invalid amount (status: ${verification.status}, amount: ${verification.amount ?? 0}, requested: ${verification.requested_amount ?? "n/a"}, expected: ${expectedWithFee} or ${row.sellingPrice})`,
       };
     }
 
     const result = await settleStorefrontPayment({
       reference,
       paystackAmount: verification.amount,
+      requestedAmount: verification.requested_amount,
       paidAt: verification.paidAt ? new Date(verification.paidAt) : new Date(),
     });
 
@@ -632,9 +640,11 @@ export async function reconcileUnsettledStorefrontOrders(hoursBack = 48): Promis
   });
 
   let settledCount = 0;
+  const checkedRefs = new Set<string>();
   const results: Array<{ reference: string; settled: boolean; reason?: string }> = [];
 
   for (const item of unsettled) {
+    checkedRefs.add(item.paymentReference);
     const res = await verifyAndSettleStorefrontOrder(item.paymentReference);
     if (res.settled && !res.alreadySettled) {
       settledCount++;
@@ -644,6 +654,49 @@ export async function reconcileUnsettledStorefrontOrders(hoursBack = 48): Promis
       settled: res.settled,
       reason: res.reason,
     });
+  }
+
+  // Sweep recent successful Paystack transactions (GET /transaction?status=success&perPage=100)
+  // so paid GH- / STF- orders are never stranded behind >50 abandoned checkouts.
+  try {
+    const paidTransactions = await listSuccessfulTransactions(100);
+    const storefrontRefs = Array.from(
+      new Set(
+        paidTransactions
+          .map((tx) => tx.reference)
+          .filter(
+            (ref): ref is string =>
+              typeof ref === "string" &&
+              (ref.startsWith("GH-") || ref.startsWith("STF-") || isStorefrontReference(ref)) &&
+              !checkedRefs.has(ref)
+          )
+      )
+    );
+
+    if (storefrontRefs.length > 0) {
+      const matchedUnsettled = await prisma.storefrontOrder.findMany({
+        where: {
+          paymentReference: { in: storefrontRefs },
+          underlyingOrderId: null,
+        },
+        select: { paymentReference: true },
+      });
+
+      for (const match of matchedUnsettled) {
+        checkedRefs.add(match.paymentReference);
+        const res = await verifyAndSettleStorefrontOrder(match.paymentReference);
+        if (res.settled && !res.alreadySettled) {
+          settledCount++;
+        }
+        results.push({
+          reference: match.paymentReference,
+          settled: res.settled,
+          reason: res.reason,
+        });
+      }
+    }
+  } catch (err: any) {
+    console.error("Paystack sweep error during storefront reconciliation:", err?.message || err);
   }
 
   // Also check recently settled storefront orders whose underlying order is still PENDING with no providerReference
@@ -679,7 +732,7 @@ export async function reconcileUnsettledStorefrontOrders(hoursBack = 48): Promis
     console.error("Error during undispatched storefront orders check:", err?.message || err);
   }
 
-  return { checked: unsettled.length, settledCount, results };
+  return { checked: checkedRefs.size, settledCount, results };
 }
 
 /**
