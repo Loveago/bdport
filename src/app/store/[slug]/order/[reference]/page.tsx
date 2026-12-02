@@ -182,8 +182,7 @@ export default async function OrderReferencePage({
   const brand = NETWORK_BRANDS[network] || NETWORK_BRANDS.MTN;
   const gbAmount = order.product.dataPackage.gbAmount;
   const amountGhs = fromPesewas(order.sellingPrice);
-  const paystackFee = Math.round(amountGhs * 0.02 * 100) / 100;
-  const totalPaid = Math.round((amountGhs + paystackFee) * 100) / 100;
+  const totalPaid = amountGhs;
 
   const isPaymentIncomplete = effectiveStatus === "PAYMENT_INCOMPLETE";
   const isDelivered = effectiveStatus === "COMPLETED" || effectiveStatus === "SUCCESS";
@@ -311,7 +310,6 @@ export default async function OrderReferencePage({
               <p className="mt-0.5 text-2xl font-black font-mono text-emerald-600 dark:text-[#00df82]">
                 ₵{totalPaid.toFixed(2)}
               </p>
-              <span className="text-[10px] text-slate-500 font-mono block">incl. 2% MoMo fee</span>
             </div>
           </div>
 
@@ -334,11 +332,6 @@ export default async function OrderReferencePage({
             <div className="flex items-center justify-between px-3">
               <span className="text-slate-500 dark:text-slate-400">Bundle Price</span>
               <span className="font-mono text-slate-900 dark:text-white">₵{amountGhs.toFixed(2)}</span>
-            </div>
-
-            <div className="flex items-center justify-between px-3">
-              <span className="text-slate-500 dark:text-slate-400">Paystack MoMo Processing Fee</span>
-              <span className="font-mono text-emerald-600 dark:text-[#00df82]">+₵{paystackFee.toFixed(2)}</span>
             </div>
 
             <div className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-[#070d18] p-3 border border-slate-200 dark:border-[#162740]">

@@ -35,8 +35,7 @@ export function TopupForm({ onSuccess }: { onSuccess: () => void }) {
   };
 
   const numAmount = Number(amount) || 0;
-  const fee = numAmount > 0 ? Math.round(numAmount * 0.02 * 100) / 100 : 0;
-  const total = numAmount > 0 ? Math.round((numAmount + fee) * 100) / 100 : 0;
+  const total = numAmount > 0 ? Math.round(numAmount * 100) / 100 : 0;
 
   const quickPresets = [20, 50, 100, 200, 500];
 
@@ -48,7 +47,7 @@ export function TopupForm({ onSuccess }: { onSuccess: () => void }) {
           <p className="text-xs font-bold text-emerald-950 dark:text-emerald-200 uppercase tracking-wider">Paystack Instant Checkout</p>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-400">
-          Deposit via MTN MoMo, Telecel Cash, AT Money or debit/credit card with automatic wallet settlement. (2% gateway fee).
+          Deposit via MTN MoMo, Telecel Cash, AT Money or debit/credit card with automatic wallet settlement.
         </p>
       </div>
 
@@ -94,10 +93,6 @@ export function TopupForm({ onSuccess }: { onSuccess: () => void }) {
           <div className="flex justify-between text-slate-600 dark:text-slate-400">
             <span>Credited to Wallet:</span>
             <span className="font-mono font-bold text-slate-900 dark:text-white">GHS {numAmount.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-slate-600 dark:text-slate-400">
-            <span>Paystack Fee (2%):</span>
-            <span className="font-mono font-medium text-amber-600 dark:text-amber-400">+GHS {fee.toFixed(2)}</span>
           </div>
           <div className="border-t border-slate-200/80 pt-2 flex justify-between font-bold text-slate-900 dark:text-white dark:border-white/10">
             <span>Total Payable:</span>

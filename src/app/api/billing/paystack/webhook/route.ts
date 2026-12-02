@@ -5,6 +5,7 @@ import {
   verifyWebhookSignature,
   verifyTransaction,
   settlePaystackTopup,
+  isPaystackAmountMatch,
   PAYSTACK_CURRENCY,
 } from "@/lib/paystack";
 import { isStorefrontReference, verifyAndSettleStorefrontOrder } from "@/lib/storefront";
@@ -129,14 +130,12 @@ export async function POST(request: NextRequest) {
     }
 
     const depositPesewas = Math.round(tx.amount * 100);
-    const feePesewas = Math.round(depositPesewas * 0.02);
-    const chargedWithFeePesewas = depositPesewas + feePesewas;
-    const isAmountMatch = (amt?: number) =>
-      typeof amt === "number" && (amt === chargedWithFeePesewas || amt === depositPesewas);
+    const legacyChargedWithFeePesewas = depositPesewas + Math.round(depositPesewas * 0.02);
 
     const eventData = event.data as {
       status?: string;
       amount?: number;
+      requested_amount?: number;
       currency?: string;
       channel?: string;
     };
@@ -149,17 +148,22 @@ export async function POST(request: NextRequest) {
       if (
         verification.status === "success" &&
         verification.currency === PAYSTACK_CURRENCY &&
-        isAmountMatch(verification.amount)
+        isPaystackAmountMatch(verification, depositPesewas, legacyChargedWithFeePesewas)
       ) {
         isVerified = true;
         channel = verification.channel || channel;
       }
-    } catch (verifyErr) {
+    } catch {
       // Outgoing verify failed (e.g. timeout) — fallback to HMAC-verified webhook body
       if (
         eventData.status === "success" &&
         eventData.currency === PAYSTACK_CURRENCY &&
-        isAmountMatch(eventData.amount)
+        typeof eventData.amount === "number" &&
+        isPaystackAmountMatch(
+          { amount: eventData.amount, requested_amount: eventData.requested_amount },
+          depositPesewas,
+          legacyChargedWithFeePesewas
+        )
       ) {
         isVerified = true;
       }

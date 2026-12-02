@@ -12,7 +12,7 @@ const PAYSTACK_BASE = "https://api.paystack.co";
 export const PAYSTACK_CURRENCY = "GHS";
 export const PAYSTACK_MIN_AMOUNT = 1; // GHS
 export const PAYSTACK_MAX_AMOUNT = 5000; // GHS
-export const PAYSTACK_FEE_PERCENT = 0.02; // 2% gateway processing fee
+export const PAYSTACK_FEE_PERCENT = 0; // Paystack applies gateway fees automatically on the Paystack account
 
 /**
  * Calculates the 2% Paystack processing fee and total payable.
@@ -279,13 +279,12 @@ export async function verifyAndSettlePaystackTopup(
   }
 
   const depositPesewas = Math.round(tx.amount * 100);
-  const feePesewas = Math.round(depositPesewas * PAYSTACK_FEE_PERCENT);
-  const chargedWithFeePesewas = depositPesewas + feePesewas;
+  const legacyChargedWithFeePesewas = depositPesewas + Math.round(depositPesewas * 0.02);
 
   const isAmountValid = isPaystackAmountMatch(
     verification,
     depositPesewas,
-    chargedWithFeePesewas
+    legacyChargedWithFeePesewas
   );
 
   if (
@@ -308,7 +307,7 @@ export async function verifyAndSettlePaystackTopup(
     settled: false,
     alreadySettled: false,
     status: verification.status,
-    reason: `Verification mismatch: status=${verification.status}, amount=${verification.amount} (expected ${chargedWithFeePesewas} or ${depositPesewas})`,
+    reason: `Verification mismatch: status=${verification.status}, amount=${verification.amount} (expected ${depositPesewas})`,
     transactionId: tx.id,
   };
 }

@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
         amount: depositAmount,
         status: "PENDING",
         reference,
-        note: `Paystack top-up (Deposit: GHS ${depositAmount.toFixed(2)} + 2% fee: GHS ${feeAmount.toFixed(2)} = GHS ${chargedAmount.toFixed(2)})`,
+        note: `Paystack top-up (Deposit: GHS ${depositAmount.toFixed(2)})`,
       },
     });
 

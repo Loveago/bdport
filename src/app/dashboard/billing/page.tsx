@@ -165,8 +165,7 @@ export default function BillingPage() {
   };
 
   const numAmount = Number(amount) || 0;
-  const fee = numAmount > 0 ? Math.round(numAmount * 0.02 * 100) / 100 : 0;
-  const totalDue = numAmount > 0 ? Math.round((numAmount + fee) * 100) / 100 : 0;
+  const totalDue = numAmount > 0 ? Math.round(numAmount * 100) / 100 : 0;
 
   return (
     <div className="space-y-6">
@@ -312,15 +311,11 @@ export default function BillingPage() {
               </div>
             </div>
 
-            {/* Fee & Calculation Preview */}
+            {/* Amount Calculation Preview */}
             <div className="rounded-xl border border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/[0.02] p-3 text-xs space-y-1 font-mono">
               <div className="flex justify-between text-slate-500 dark:text-slate-400 text-[11px]">
                 <span>Wallet Credit Amount:</span>
                 <span className="font-bold text-slate-900 dark:text-white">₵{numAmount.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-slate-500 dark:text-slate-400 text-[11px]">
-                <span>Gateway MoMo Processing (2%):</span>
-                <span>₵{fee.toFixed(2)}</span>
               </div>
               <div className="flex justify-between font-bold text-slate-900 dark:text-white pt-1 border-t border-slate-200 dark:border-white/5">
                 <span>Total Due on Paystack:</span>

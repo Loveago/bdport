@@ -122,8 +122,8 @@ export async function POST(
       },
     });
 
-    const feePesewas = Math.round(sellingPrice * 0.02);
-    const totalPesewas = sellingPrice + feePesewas;
+    const feePesewas = 0;
+    const totalPesewas = sellingPrice;
 
     try {
       const origin = getRequestOrigin(request);

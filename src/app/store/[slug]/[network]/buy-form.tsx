@@ -197,8 +197,7 @@ export function NetworkBuyForm({
 
   const targetNetwork = selected?.network || network || "MTN";
   const targetBrand = NETWORK_BRANDS[targetNetwork];
-  const fee = selected ? Math.round(selected.price * 0.02 * 100) / 100 : 0;
-  const total = selected ? Math.round((selected.price + fee) * 100) / 100 : 0;
+  const total = selected ? selected.price : 0;
 
   // Check if detected recipient phone number matches selected bundle's network
   const carrierMismatch =
@@ -499,10 +498,6 @@ export function NetworkBuyForm({
                 <div className="flex justify-between text-slate-500 dark:text-slate-400">
                   <span>Bundle Value</span>
                   <span className="text-slate-900 dark:text-white">₵{selected.price.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-slate-500 dark:text-slate-400">
-                  <span>MoMo Gateway Clearance (2%)</span>
-                  <span className="text-slate-900 dark:text-white">₵{fee.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between font-black text-slate-900 dark:text-white pt-1.5 border-t border-slate-200 dark:border-[#162740] text-sm">
                   <span className="uppercase text-[11px] text-slate-500 dark:text-slate-400">Total Settlement Due</span>
