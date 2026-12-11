@@ -52,6 +52,7 @@ export default async function StorefrontSettingsPage() {
           whatsappLabel: storefront.whatsappLabel ?? "",
           notice: storefront.notice ?? "",
           reviewsEnabled: storefront.reviewsEnabled ?? true,
+          subagentEnabled: storefront.subagentEnabled ?? false,
           payoutNetwork: storefront.payoutNetwork ?? "MTN",
           payoutNumber: storefront.payoutNumber ?? "",
           payoutAccountName: storefront.payoutAccountName ?? "",

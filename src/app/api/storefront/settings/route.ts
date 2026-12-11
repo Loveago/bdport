@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { handleRouteError } from "@/lib/api-helpers";
 import { storefrontSettingsSchema } from "@/lib/validation";
 import { requireStorefront, isValidSlug, slugify, RESERVED_SLUGS } from "@/lib/storefront";
+import { ensureUserAffiliateCode } from "@/lib/affiliate";
 
 /** Returns (and lazily fixes) the owner's storefront settings. */
 export async function GET() {
@@ -46,6 +47,10 @@ export async function PATCH(request: NextRequest) {
 
     const resolvedWhatsApp = input.supportPhone?.trim() || input.phone?.trim() || null;
 
+    if (input.subagentEnabled) {
+      await ensureUserAffiliateCode(user.id, user.name);
+    }
+
     const updated = await prisma.storefront.update({
       where: { id: storefront.id },
       data: {
@@ -60,6 +65,7 @@ export async function PATCH(request: NextRequest) {
         whatsappLabel: input.whatsappLabel || null,
         notice: input.notice !== undefined ? (input.notice?.trim() || null) : undefined,
         reviewsEnabled: input.reviewsEnabled !== undefined ? input.reviewsEnabled : undefined,
+        subagentEnabled: input.subagentEnabled !== undefined ? input.subagentEnabled : undefined,
         ...(input.isActive !== undefined && storefront.status === "ENABLED"
           ? { isActive: input.isActive }
           : {}),

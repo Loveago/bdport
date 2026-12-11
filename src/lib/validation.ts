@@ -386,6 +386,7 @@ export const storefrontSettingsSchema = z.object({
   notice: z.string().max(300).optional().or(z.literal("")),
   isActive: z.boolean().optional(),
   reviewsEnabled: z.boolean().optional(),
+  subagentEnabled: z.boolean().optional(),
 });
 
 export const storefrontSlugSchema = z.object({

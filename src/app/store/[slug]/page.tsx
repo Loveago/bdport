@@ -4,7 +4,8 @@ import { Clock } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { fromPesewas, syncStorefrontProducts } from "@/lib/storefront";
 import { NETWORK_ORDER, storeHref } from "@/components/store/brands";
-import { buildWhatsAppLink } from "@/lib/storefront-utils";
+import { buildWhatsAppLink, cleanDomain } from "@/lib/storefront-utils";
+import { ensureUserAffiliateCode } from "@/lib/affiliate";
 import { StorefrontPortal } from "@/components/store/storefront-portal";
 import type { NetworkProvider } from "@/lib/types";
 
@@ -21,7 +22,12 @@ export default async function PublicStorePage({
   const { payment, reference } = await searchParams;
 
   const [storefront, featureSetting] = await Promise.all([
-    prisma.storefront.findUnique({ where: { slug } }),
+    prisma.storefront.findUnique({
+      where: { slug },
+      include: {
+        user: { select: { name: true, affiliateCode: true } },
+      },
+    }),
     prisma.systemSetting.findUnique({ where: { key: "storefront_feature_enabled" } }),
   ]);
   if (!storefront || storefront.status !== "ENABLED") notFound();
@@ -96,6 +102,22 @@ export default async function PublicStorePage({
     };
   }).filter((g): g is NonNullable<typeof g> => g !== null);
 
+  let subagentUrl: string | null = null;
+  if (storefront.subagentEnabled) {
+    const affiliateCode =
+      storefront.user.affiliateCode ||
+      (await ensureUserAffiliateCode(storefront.userId, storefront.user.name));
+    const mainDomain = cleanDomain(
+      process.env.NEXT_PUBLIC_MAIN_DOMAIN || process.env.MAIN_DOMAIN,
+      "commontech.net"
+    );
+    const protocol =
+      mainDomain.startsWith("localhost") || mainDomain.startsWith("127.0.0.1")
+        ? "http"
+        : "https";
+    subagentUrl = `${protocol}://${mainDomain}/register?ref=${encodeURIComponent(affiliateCode)}`;
+  }
+
   return (
     <div>
       {/* Payment Feedback Banner */}
@@ -127,6 +149,7 @@ export default async function PublicStorePage({
           whatsappGroupLink: storefront.whatsappGroupLink,
           logoUrl: storefront.logoUrl,
           reviewsEnabled: storefront.reviewsEnabled ?? true,
+          subagentUrl,
         }}
         products={products.map((p) => ({
           packageId: p.packageId,

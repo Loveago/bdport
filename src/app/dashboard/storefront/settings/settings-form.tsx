@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Globe, ExternalLink, Copy, Check, AlertTriangle, Loader2, Megaphone, Sparkles, Building2, Wallet, Star } from "lucide-react";
+import { Globe, ExternalLink, Copy, Check, AlertTriangle, Loader2, Megaphone, Sparkles, Building2, Wallet, Star, Users } from "lucide-react";
 import { cleanDomain, buildStorefrontUrl } from "@/lib/storefront-utils";
 
 interface Initial {
@@ -17,6 +17,7 @@ interface Initial {
   whatsappLabel: string;
   notice: string;
   reviewsEnabled: boolean;
+  subagentEnabled: boolean;
   payoutNetwork: string;
   payoutNumber: string;
   payoutAccountName: string;
@@ -135,6 +136,7 @@ export function StorefrontSettingsForm({
           whatsappLabel: form.whatsappLabel,
           notice: form.notice,
           reviewsEnabled: form.reviewsEnabled,
+          subagentEnabled: form.subagentEnabled,
         }),
       });
       const data = await res.json();
@@ -491,6 +493,56 @@ export function StorefrontSettingsForm({
               <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
                 Disabled — Reviews tab is hidden from storefront
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* Sub-Agent Affiliate Recruitment Button Toggle */}
+        <div className="rounded-2xl border border-slate-200 dark:border-[#162740] bg-slate-50/70 dark:bg-[#070d18] p-4.5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className={`p-2 rounded-xl border transition-colors ${form.subagentEnabled ? "border-[#00df82]/30 bg-[#00df82]/10 text-[#00df82]" : "border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500"}`}>
+                <Users className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-black uppercase tracking-wider text-slate-900 dark:text-white">
+                  &ldquo;Become a Subagent&rdquo; Storefront Button
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Show a recruitment button on your public storefront that sends visitors to register directly under your affiliate code.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setForm((f) => ({ ...f, subagentEnabled: !f.subagentEnabled }))}
+              className={`relative inline-flex h-7 w-13 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                form.subagentEnabled ? "bg-[#00df82]" : "bg-slate-300 dark:bg-slate-700"
+              }`}
+              role="switch"
+              aria-checked={form.subagentEnabled}
+            >
+              <span
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white dark:bg-[#060b13] shadow-lg ring-0 transition duration-200 ease-in-out ${
+                  form.subagentEnabled ? "translate-x-6" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 pt-1 text-[11px]">
+            <span className="text-slate-500 dark:text-slate-400">Public visibility:</span>
+            {form.subagentEnabled ? (
+              <span className="font-bold text-[#00df82] flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#00df82]" />
+                Enabled — &ldquo;🤝 Become a subagent&rdquo; button is visible on storefront
+              </span>
+            ) : (
+              <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-400 dark:bg-slate-500" />
+                Disabled — Button is hidden from storefront
               </span>
             )}
           </div>

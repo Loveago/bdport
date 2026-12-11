@@ -25,8 +25,10 @@ import { requireUser } from "@/lib/auth";
 import { requireActiveStorefront, ensureWallet, fromPesewas, storefrontOrderCode } from "@/lib/storefront";
 import { CopyShareButtons } from "@/components/storefront/copy-share-buttons";
 import { StoreStatusToggle } from "@/components/storefront/store-status-toggle";
+import { SubagentRecruitmentCard } from "@/components/storefront/subagent-recruitment-card";
 import { RecentOrdersView } from "@/components/storefront/recent-orders-view";
 import { cleanDomain, buildStorefrontUrl } from "@/lib/storefront-utils";
+import { ensureUserAffiliateCode } from "@/lib/affiliate";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -42,7 +44,10 @@ export default async function StorefrontOverviewPage({
 
   const user = await requireUser();
   const storefront = await requireActiveStorefront(user.id);
-  const wallet = await ensureWallet(user.id);
+  const [wallet, affiliateCode] = await Promise.all([
+    ensureWallet(user.id),
+    ensureUserAffiliateCode(user.id, user.name),
+  ]);
 
   const [productCount, activeCount, recentOrders, totalStoreOrders, pendingWithdrawal, completedCount] =
     await Promise.all([
@@ -63,6 +68,7 @@ export default async function StorefrontOverviewPage({
     ]);
 
   const storefrontDomain = cleanDomain(process.env.NEXT_PUBLIC_STOREFRONT_DOMAIN, "localhost:3000");
+  const mainDomain = cleanDomain(process.env.NEXT_PUBLIC_MAIN_DOMAIN || process.env.MAIN_DOMAIN, "commontech.net");
   const storeUrl = buildStorefrontUrl(storefront.slug, storefrontDomain);
 
   const isLive = storefront.status === "ENABLED" && storefront.isActive;
@@ -154,6 +160,13 @@ export default async function StorefrontOverviewPage({
           </div>
         </div>
       )}
+
+      <SubagentRecruitmentCard
+        initialEnabled={storefront.subagentEnabled ?? false}
+        storeStatus={storefront.status}
+        initialAffiliateCode={affiliateCode}
+        mainDomain={mainDomain}
+      />
 
       {/* Cyber Revenue & Commission Telemetry Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

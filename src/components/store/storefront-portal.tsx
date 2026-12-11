@@ -47,6 +47,7 @@ interface StorefrontPortalProps {
     whatsappGroupLink?: string | null;
     logoUrl?: string | null;
     reviewsEnabled?: boolean;
+    subagentUrl?: string | null;
   };
   products: StorefrontProductItem[];
   availableNetworks: NetworkProvider[];
@@ -396,6 +397,21 @@ export function StorefrontPortal({
                 <span>WA Group</span>
               </a>
             </div>
+
+            {/* Row 3: Become a subagent (when enabled by store owner) */}
+            {storefront.subagentUrl && (
+              <div className="pt-0.5">
+                <a
+                  href={storefront.subagentUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-blue-50 text-[#1244be] px-5 py-1.5 text-xs font-extrabold shadow-md transition hover:scale-[1.02] active:scale-[0.98]"
+                >
+                  <span aria-hidden="true">🤝</span>
+                  <span>Become a subagent</span>
+                </a>
+              </div>
+            )}
           </div>
         </div>
 
