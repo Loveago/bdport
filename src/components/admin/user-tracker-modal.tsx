@@ -807,14 +807,14 @@ export function UserTrackerModal({ userId, onClose }: UserTrackerModalProps) {
                     <div className="rounded-2xl border border-slate-200 dark:border-[#14233a] bg-white dark:bg-[#070d18] p-3.5">
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Storefront Available Balance</span>
                       <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400 mt-1 block">
-                        GH₵ {data.user.storefrontWallet?.balance.toFixed(2) || "0.00"}
+                        GH₵ {((data.user.storefrontWallet?.balance ?? 0) / 100).toFixed(2)}
                       </span>
                     </div>
 
                     <div className="rounded-2xl border border-slate-200 dark:border-[#14233a] bg-white dark:bg-[#070d18] p-3.5">
                       <span className="text-[11px] text-slate-500 dark:text-slate-400 block">Pending Clearance</span>
                       <span className="text-lg font-black font-mono text-amber-600 dark:text-amber-300 mt-1 block">
-                        GH₵ {data.user.storefrontWallet?.pendingBalance.toFixed(2) || "0.00"}
+                        GH₵ {((data.user.storefrontWallet?.pendingBalance ?? 0) / 100).toFixed(2)}
                       </span>
                     </div>
                   </div>
